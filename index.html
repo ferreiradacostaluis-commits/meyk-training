@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>MEYK Training</title>
+  <style>
+    :root{color-scheme:light;}
+    body{margin:0;background:#fafafa;color:#111;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+    .wrap{max-width:560px;margin:0 auto;padding:16px;}
+    .brand{font-size:20px;font-weight:900;letter-spacing:.2px}
+    .sub{font-size:12px;opacity:.75;margin-top:2px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+    .pill{padding:10px 12px;border-radius:14px;border:1px solid #d8d8d8;background:#fff;cursor:pointer;font-weight:900}
+    .pill.on{background:#111;color:#fff;border-color:#111}
+    .days{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+    .chip{padding:10px 12px;border-radius:14px;border:1px solid #d8d8d8;background:#fff;cursor:pointer;font-weight:800}
+    .chip.on{background:#111;color:#fff;border-color:#111}
+    .card{background:#fff;border:1px solid #e7e7e7;border-radius:18px;padding:16px;box-shadow:0 10px 26px rgba(0,0,0,.06)}
+    .phase{font-size:12px;opacity:.7}
+    .title{font-size:22px;font-weight:950;margin-top:4px}
+    .subtitle{margin-top:6px;opacity:.85}
+    .note{margin-top:8px;font-size:12px;opacity:.7}
+    .timerRow{display:flex;justify-content:flex-end;margin-top:14px}
+    .timer{font-size:44px;font-weight:950;letter-spacing:1px}
+    .bar{height:10px;background:#f1f1f1;border-radius:999px;overflow:hidden;margin-top:10px}
+    .barIn{height:100%;background:#111;width:0%}
+    .btnRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button{font-family:inherit}
+    .btnPrimary{padding:12px 14px;border-radius:14px;border:1px solid #111;background:#111;color:#fff;cursor:pointer;font-weight:950}
+    .btnOk{padding:12px 14px;border-radius:14px;border:1px solid #1a7f37;background:#1a7f37;color:#fff;cursor:pointer;font-weight:950}
+    .btn{padding:12px 14px;border-radius:14px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;font-weight:900}
+    .footer{margin-top:10px;font-size:12px;opacity:.75}
+    .warn{margin-top:12px;font-size:13px;opacity:.9}
+    .small{font-size:12px;opacity:.75;margin-top:10px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="brand">MEYK Training</div>
+    <div class="sub">Programme journalier + chrono récup (bip sonore) + Mode REPS</div>
+    <div class="small">Le bip marche après un clic (règle Android/Chrome).</div>
+
+    <div class="row">
+      <button class="pill on" id="modeTime">Mode TIME</button>
+      <button class="pill" id="modeReps">Mode REPS</button>
+    </div>
+  </div>
+
+  <div class="days" id="days"></div>
+
+  <div class="card">
+    <div class="phase" id="phase">-</div>
+    <div class="title" id="title">—</div>
+    <div class="subtitle" id="subtitle"></div>
+    <div class="note" id="note" style="display:none"></div>
+
+    <div class="timerRow"><div class="timer" id="timer">00:00</div></div>
+
+    <div class="bar"><div class="barIn" id="barIn"></div></div>
+
+    <div class="btnRow">
+      <button class="btnPrimary" id="startBtn">Démarrer</button>
+      <button class="btnOk" id="doneBtn" style="display:none">FAIT ✅</button>
+      <button class="btn" id="prevBtn">◀</button>
+      <button class="btn" id="nextBtn">▶</button>
+      <button class="btn" id="resetBtn">Reset</button>
+    </div>
+
+    <div class="footer" id="footer">—</div>
+  </div>
+
+  <div class="warn"><b>Dos :</b> douleur vive = stop / baisse charge. Dos neutre, gainage actif.</div>
+</div>
+
+<script>
+  const PLANS = {
+    "Lundi": [
+      { type:"block", title:"Échauffement", durationSec:600, note:"Vélo léger + mobilité + gainage" },
+      { type:"exercise", title:"Développé couché haltères", reps:"12", sets:3, workSec:45, restSec:30 },
+      { type:"exercise", title:"Rowing haltère 1 bras", reps:"12 / bras", sets:3, workSec:45, restSec:30 },
+      { type:"exercise", title:"Élévations latérales", reps:"15", sets:3, workSec:40, restSec:75, note:"Repos fin tour ~1m15" },
+      { type:"exercise", title:"Gainage", reps:"45 sec", sets:3, workSec:45, restSec:15 },
+      { type:"exercise", title:"Dead bug", reps:"12 / côté", sets:3, workSec:45, restSec:15 },
+      { type:"exercise", title:"Farmer walk", reps:"40 sec", sets:3, workSec:40, restSec:45 },
+      { type:"block", title:"Retour au calme", durationSec:300, note:"Étirements doux + respiration" },
+    ],
+    "Mardi": [
+      { type:"block", title:"Échauffement", durationSec:600, note:"Vélo léger + mobilité hanches/épaules" },
+      { type:"exercise", title:"Goblet squat", reps:"12", sets:3, workSec:45, restSec:35 },
+      { type:"exercise", title:"SDT haltères jambes semi-tendues", reps:"12", sets:3, workSec:45, restSec:35 },
+      { type:"exercise", title:"Fentes marchées haltères", reps:"10 / jambe", sets:3, workSec:55, restSec:90, note:"Repos fin tour ~1m30" },
+      { type:"exercise", title:"Gainage (léger)", reps:"40 sec", sets:3, workSec:40, restSec:30 },
+      { type:"block", title:"Retour au calme", durationSec:240, note:"Étirements fessiers/ischios" },
+    ],
+    "Mercredi": [
+      { type:"block", title:"Échauffement", durationSec:600, note:"Cardio léger + activation" },
+      { type:"exercise", title:"Développé incliné haltères", reps:"12", sets:3, workSec:45, restSec:30 },
+      { type:"exercise", title:"Rowing haltères buste penché", reps:"12", sets:3, workSec:45, restSec:30 },
+      { type:"exercise", title:"Goblet squat", reps:"15", sets:3, workSec:50, restSec:75 },
+      { type:"exercise", title:"Bird dog", reps:"12 / côté", sets:3, workSec:45, restSec:30 },
+      { type:"block", title:"Retour au calme", durationSec:240, note:"Mobilité + respiration" },
+    ],
+    "Vendredi": [
+      { type:"block", title:"Échauffement", durationSec:600, note:"Vélo léger + gainage" },
+      { type:"exercise", title:"Développé haltères", reps:"10", sets:4, workSec:45, restSec:30 },
+      { type:"exercise", title:"Rowing haltère (plus lourd)", reps:"10 / bras", sets:4, workSec:50, restSec:30 },
+      { type:"exercise", title:"Élévations latérales", reps:"15", sets:4, workSec:40, restSec:90 },
+      { type:"exercise", title:"Gainage", reps:"50 sec", sets:3, workSec:50, restSec:40 },
+      { type:"block", title:"Retour au calme", durationSec:240, note:"Étirements doux" },
+    ],
+    "Samedi": [
+      { type:"block", title:"Échauffement", durationSec:600, note:"Cardio léger + mobilité" },
+      { type:"exercise", title:"Goblet squat", reps:"15", sets:3, workSec:50, restSec:30 },
+      { type:"exercise", title:"Fentes marchées", reps:"12 / jambe", sets:3, workSec:60, restSec:30 },
+      { type:"exercise", title:"SDT haltères", reps:"12", sets:3, workSec:45, restSec:90 },
+      { type:"exercise", title:"Farmer walk (finisher)", reps:"1 min", sets:3, workSec:60, restSec:45 },
+      { type:"block", title:"Retour au calme", durationSec:300, note:"Mobilité + respiration" },
+    ],
+    "Dimanche": [
+      { type:"block", title:"Vélo Zone 2", durationSec:3600, note:"45–60 min (ajuste)" },
+      { type:"block", title:"Mobilité / Étirements", durationSec:900, note:"Dos / hanches / ischios" },
+      { type:"exercise", title:"Gainage léger", reps:"30 sec", sets:3, workSec:30, restSec:30 },
+    ],
+  };
+
+  const daysEl = document.getElementById('days');
+  const phaseEl = document.getElementById('phase');
+  const titleEl = document.getElementById('title');
+  const subtitleEl = document.getElementById('subtitle');
+  const noteEl = document.getElementById('note');
+  const timerEl = document.getElementById('timer');
+  const barInEl = document.getElementById('barIn');
+  const footerEl = document.getElementById('footer');
+
+  const startBtn = document.getElementById('startBtn');
+  const doneBtn  = document.getElementById('doneBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const modeTimeBtn = document.getElementById('modeTime');
+  const modeRepsBtn = document.getElementById('modeReps');
+
+  let mode = "TIME"; // TIME | REPS
+  let day = "Lundi";
+  let steps = [];
+  let idx = 0;
+  let remaining = 0;
+  let running = false;
+  let interval = null;
+
+  // Beep (WebAudio)
+  let audioCtx = null;
+  function beep(){
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if(!AudioCtx) return;
+    if(!audioCtx) audioCtx = new AudioCtx();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.value = 880;
+    g.gain.value = 0.05;
+
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + 0.12);
+  }
+
+  function vibrate(pattern=[80,60,80]){
+    if(navigator.vibrate) navigator.vibrate(pattern);
+  }
+
+  function formatTime(sec){
+    const m = String(Math.floor(sec/60)).padStart(2,'0');
+    const s = String(Math.floor(sec%60)).padStart(2,'0');
+    return `${m}:${s}`;
+  }
+
+  function buildSteps(dayPlan){
+    const s = [];
+    for(const item of dayPlan){
+      if(item.type === "exercise"){
+        for(let set=1; set<= (item.sets||1); set++){
+          s.push({ phase:"WORK", title:item.title, subtitle:`Série ${set}/${item.sets} — ${item.reps||""}`, durationSec:item.workSec||45, note:item.note||"", restSec:item.restSec||60 });
+          s.push({ phase:"REST", title:"Récupération", subtitle:item.title, durationSec:item.restSec||60, note:"" });
+        }
+      } else {
+        s.push({ phase:"BLOCK", title:item.title, subtitle:item.note||"", durationSec:item.durationSec||300, note:"" });
+        s.push({ phase:"REST", title:"Récupération", subtitle:"Transition", durationSec:20, note:"" });
+      }
+    }
+    while(s.length && s[s.length-1].phase==="REST") s.pop();
+    return s;
+  }
+
+  function renderDays(){
+    daysEl.innerHTML = "";
+    Object.keys(PLANS).forEach(d=>{
+      const b = document.createElement('button');
+      b.className = "chip" + (d===day ? " on" : "");
+      b.textContent = d;
+      b.onclick = ()=>{ setDay(d); };
+      daysEl.appendChild(b);
+    });
+  }
+
+  function setMode(m){
+    mode = m;
+    modeTimeBtn.classList.toggle("on", mode==="TIME");
+    modeRepsBtn.classList.toggle("on", mode==="REPS");
+    // en REPS, si on est sur WORK, on ne “run” pas un timer
+    if(mode==="REPS" && steps[idx]?.phase === "WORK"){
+      pauseTimer();
+    }
+    renderCurrent();
+  }
+
+  function setDay(d){
+    day = d;
+    steps = buildSteps(PLANS[day]);
+    idx = 0;
+    stopAll();
+    remaining = steps[0]?.durationSec || 0;
+    renderDays();
+    renderCurrent();
+  }
+
+  function stopAll(){
+    running = false;
+    clearInterval(interval); interval = null;
+    startBtn.textContent = "Démarrer";
+  }
+
+  function pauseTimer(){
+    running = false;
+    clearInterval(interval); interval = null;
+    startBtn.textContent = "Démarrer";
+  }
+
+  function startTimer(){
+    // gesture utilisateur => autorise audio
+    beep(); vibrate([40]);
+    if(running) return;
+    running = true;
+    startBtn.textContent = "Pause";
+    if(!interval) interval = setInterval(tick, 1000);
+  }
+
+  function renderCurrent(){
+    const cur = steps[idx] || null;
+
+    phaseEl.textContent = cur?.phase || "-";
+    titleEl.textContent = cur?.title || "—";
+    subtitleEl.textContent = cur?.subtitle || "";
+
+    if(cur?.note){
+      noteEl.style.display = "block";
+      noteEl.textContent = cur.note;
+    } else {
+      noteEl.style.display = "none";
+      noteEl.textContent = "";
+    }
+
+    // Mode REPS : sur WORK => pas de décompte, on affiche "—" et bouton FAIT
+    const isWork = cur?.phase === "WORK";
+    const isTimedPhase = (cur?.phase === "REST" || cur?.phase === "BLOCK");
+
+    if(mode==="REPS" && isWork){
+      timerEl.textContent = "— —";
+      barInEl.style.width = "0%";
+      doneBtn.style.display = "inline-block";
+      // le bouton start sert uniquement pour les phases timées
+      startBtn.style.display = "none";
+      footerEl.textContent = `Mode REPS : fais la série → appuie FAIT ✅ pour lancer la récup. Étape ${idx+1}/${steps.length}`;
+      return;
+    } else {
+      doneBtn.style.display = "none";
+      startBtn.style.display = "inline-block";
+    }
+
+    // Phases timées (ou Mode TIME)
+    timerEl.textContent = formatTime(remaining);
+    const dur = cur?.durationSec || 1;
+    const prog = Math.max(0, Math.min(100, ((dur - remaining)/dur)*100));
+    barInEl.style.width = prog + "%";
+    footerEl.textContent = `Étape ${idx+1} / ${steps.length} • Si tu finis avant : ▶`;
+  }
+
+  function advance(){
+    if(idx < steps.length-1){
+      idx++;
+      remaining = steps[idx].durationSec;
+      renderCurrent();
+
+      // auto: en REPS si on arrive sur WORK => stop timer
+      if(mode==="REPS" && steps[idx].phase==="WORK"){
+        pauseTimer();
+      }
+    } else {
+      stopAll();
+      beep(); vibrate([120,80,120]);
+      startBtn.textContent = "Rejouer";
+    }
+  }
+
+  function tick(){
+    if(!running) return;
+    if(remaining <= 1){
+      remaining = 0;
+      renderCurrent();
+      beep(); vibrate();
+      advance();
+      return;
+    }
+    remaining--;
+    renderCurrent();
+  }
+
+  function startPause(){
+    // si on est en REPS et sur WORK, le start n'est pas visible
+    if(!running) startTimer();
+    else pauseTimer();
+  }
+
+  function doneWork(){
+    // fin série en REPS -> passe à REST et lance timer récup
+    beep(); vibrate([30]);
+    // prochaine étape devrait être REST
+    if(idx < steps.length-1){
+      idx++;
+      remaining = steps[idx].durationSec;
+      renderCurrent();
+      startTimer(); // récup démarre direct
+    }
+  }
+
+  function next(){
+    beep(); vibrate([25]);
+    idx = Math.min(idx+1, steps.length-1);
+    remaining = steps[idx].durationSec;
+    // si on arrive sur WORK en REPS => stop timer
+    if(mode==="REPS" && steps[idx].phase==="WORK"){
+      pauseTimer();
+    }
+    renderCurrent();
+  }
+
+  function prev(){
+    beep(); vibrate([25]);
+    idx = Math.max(idx-1, 0);
+    remaining = steps[idx].durationSec;
+    if(mode==="REPS" && steps[idx].phase==="WORK"){
+      pauseTimer();
+    }
+    renderCurrent();
+  }
+
+  function reset(){
+    stopAll();
+    idx = 0;
+    remaining = steps[0]?.durationSec || 0;
+    renderCurrent();
+    beep(); vibrate([40]);
+  }
+
+  startBtn.onclick = startPause;
+  doneBtn.onclick  = doneWork;
+  nextBtn.onclick = next;
+  prevBtn.onclick = prev;
+  resetBtn.onclick = reset;
+
+  modeTimeBtn.onclick = ()=> setMode("TIME");
+  modeRepsBtn.onclick = ()=> setMode("REPS");
+
+  // init
+  renderDays();
+  steps = buildSteps(PLANS[day]);
+  remaining = steps[0]?.durationSec || 0;
+  renderCurrent();
+</script>
+</body>
+</html>
